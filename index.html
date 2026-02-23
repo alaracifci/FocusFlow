@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#0f1419">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="mobile-web-app-capable" content="yes">
+  <title>FocusFlow - Study Session Tracker</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- Daily Goal celebration overlay - injected/controlled by JS -->
+  <div id="goal-celebration" class="goal-celebration-overlay" aria-hidden="true">
+    <div class="goal-celebration-content">
+      <span class="goal-celebration-emoji">🎉</span>
+      <h2 class="goal-celebration-title">Daily Goal Completed!</h2>
+    </div>
+  </div>
+
+  <div class="app">
+    <header class="header">
+      <h1>FocusFlow</h1>
+      <p class="tagline">Track your focus. Grow your habits.</p>
+    </header>
+
+    <main class="main">
+      <!-- Focus Timer Section -->
+      <section class="card timer-card">
+        <h2>Focus Timer</h2>
+        
+        <div class="timer-display">
+          <div class="progress-ring" aria-hidden="true">
+            <svg viewBox="0 0 120 120">
+              <circle class="progress-ring__bg" cx="60" cy="60" r="54" />
+              <circle class="progress-ring__fill" cx="60" cy="60" r="54" />
+            </svg>
+          </div>
+          <div class="timer-text">
+            <span id="timer-display">25:00</span>
+          </div>
+        </div>
+
+        <div class="timer-controls">
+          <button id="btn-start" class="btn btn-primary" disabled>Start</button>
+          <button id="btn-pause" class="btn btn-secondary" disabled>Pause</button>
+          <button id="btn-reset" class="btn btn-secondary">Reset</button>
+        </div>
+
+        <div class="custom-time">
+          <label for="custom-minutes">Custom minutes:</label>
+          <input type="number" id="custom-minutes" min="1" max="120" value="25">
+          <button id="btn-set" class="btn btn-small">Set</button>
+          <p class="custom-time-hint">Önce süreyi ayarlayın, sonra Başlat'a basın.</p>
+        </div>
+
+        <div id="success-message" class="success-message" aria-live="polite">
+          Session complete! Keep up the great work.
+        </div>
+      </section>
+
+      <!-- Daily Goal Section -->
+      <section class="card goal-card">
+        <h2>Daily Goal</h2>
+        <div class="goal-display">
+          <div class="goal-ring-container">
+            <svg class="goal-ring" viewBox="0 0 80 80">
+              <circle class="goal-ring__bg" cx="40" cy="40" r="36" />
+              <circle class="goal-ring__fill" id="goal-progress" cx="40" cy="40" r="36" />
+            </svg>
+            <span class="goal-text"><span id="goal-current">0</span> / <span id="goal-target">60</span> min</span>
+          </div>
+          <p class="goal-status" id="goal-status">Start a session to reach your daily goal!</p>
+        </div>
+        <div class="goal-input">
+          <label for="daily-goal">Daily goal (minutes):</label>
+          <input type="number" id="daily-goal" min="15" max="480" value="60">
+        </div>
+      </section>
+
+      <!-- Weekly Analytics Section -->
+      <section class="card analytics-card">
+        <h2>Weekly Analytics</h2>
+        
+        <div class="stats-grid">
+          <div class="stat-box">
+            <span class="stat-value" id="weekly-total">0</span>
+            <span class="stat-label">Weekly Total (min)</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-value" id="weekly-average">0</span>
+            <span class="stat-label">Weekly Average (min/day)</span>
+          </div>
+          <div class="stat-box streak-box">
+            <span class="stat-value" id="streak-count">0</span>
+            <span class="stat-label">Day Streak</span>
+            <span id="streak-badge" class="streak-badge hidden">7-day streak!</span>
+          </div>
+        </div>
+
+        <div class="heatmap-section">
+          <h3>7-Day Heatmap</h3>
+          <p class="heatmap-legend">Green = above average &nbsp;•&nbsp; Blue = near average &nbsp;•&nbsp; Red = below average</p>
+          <div class="heatmap-grid" id="heatmap-grid">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <p>Built for focused minds.</p>
+    </footer>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>

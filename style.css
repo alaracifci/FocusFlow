@@ -1,0 +1,968 @@
+/* ============================================
+   FocusFlow - Modern Focus Timer
+   Deep navy + soft purple, glassmorphism
+   ============================================ */
+
+:root {
+  /* Colors - calm, motivating palette */
+  --bg-deep: #0f1419;
+  --bg-navy: #1a2332;
+  --bg-card: rgba(26, 35, 50, 0.6);
+  --accent-purple: #7c3aed;
+  --accent-soft: #a78bfa;
+  --accent-pink: #c084fc;
+  --text-primary: #f1f5f9;
+  --text-secondary: #94a3b8;
+  --text-muted: #64748b;
+  
+  /* Heatmap colors */
+  --heat-above: #22c55e;
+  --heat-above-glow: rgba(34, 197, 94, 0.5);
+  --heat-average: #3b82f6;
+  --heat-below: #f87171;
+  --heat-empty: rgba(100, 116, 139, 0.2);
+  
+  /* Glassmorphism */
+  --glass-bg: rgba(255, 255, 255, 0.05);
+  --glass-border: rgba(255, 255, 255, 0.1);
+  --glass-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+  
+  /* Transitions */
+  --transition-fast: 150ms ease;
+  --transition-normal: 300ms ease;
+  
+  /* Spacing */
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 20px;
+  --radius-xl: 28px;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html {
+  font-size: 16px;
+  scroll-behavior: smooth;
+}
+
+body {
+  font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+  background: linear-gradient(135deg, var(--bg-deep) 0%, var(--bg-navy) 40%, #1e1b4b 100%);
+  color: var(--text-primary);
+  min-height: 100vh;
+  min-height: 100dvh; /* Dynamic viewport for mobile browsers */
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+/* ===== App Container ===== */
+.app {
+  width: 100%;
+  max-width: 480px;
+  margin: 0 auto;
+  padding: 1.5rem;
+  padding-left: max(1.5rem, env(safe-area-inset-left, 0px));
+  padding-right: max(1.5rem, env(safe-area-inset-right, 0px));
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+}
+
+/* ===== Header ===== */
+.header {
+  text-align: center;
+  padding: 2rem 0 1.5rem;
+}
+
+.header h1 {
+  font-size: 2rem;
+  font-weight: 700;
+  background: linear-gradient(135deg, var(--accent-soft), var(--accent-pink));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+.tagline {
+  color: var(--text-secondary);
+  font-size: 0.95rem;
+  margin-top: 0.25rem;
+}
+
+/* ===== Cards - Glassmorphism ===== */
+.card {
+  background: var(--glass-bg);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-lg);
+  padding: 1.5rem;
+  margin-bottom: 1.5rem;
+  box-shadow: var(--glass-shadow);
+  transition: transform var(--transition-normal), box-shadow var(--transition-normal);
+}
+
+.card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.4);
+}
+
+.card h2 {
+  font-size: 1.25rem;
+  font-weight: 600;
+  margin-bottom: 1rem;
+  color: var(--text-primary);
+}
+
+.card h3 {
+  font-size: 1rem;
+  font-weight: 600;
+  margin-bottom: 0.75rem;
+  color: var(--text-secondary);
+}
+
+/* ===== Timer Section ===== */
+.timer-card {
+  text-align: center;
+}
+
+.timer-display {
+  position: relative;
+  width: 180px;
+  height: 180px;
+  margin: 0 auto 1.5rem;
+}
+
+.progress-ring {
+  position: absolute;
+  inset: 0;
+  transform: rotate(-90deg); /* Start from top */
+}
+
+.progress-ring svg {
+  width: 100%;
+  height: 100%;
+}
+
+.progress-ring__bg {
+  fill: none;
+  stroke: var(--glass-border);
+  stroke-width: 6;
+  transition: stroke var(--transition-normal);
+}
+
+.progress-ring__fill {
+  fill: none;
+  stroke: var(--accent-purple);
+  stroke-width: 6;
+  stroke-linecap: round;
+  stroke-dasharray: 339.292;
+  stroke-dashoffset: 339.292;
+  transition: stroke-dashoffset var(--transition-normal), stroke var(--transition-normal);
+}
+
+.progress-ring__fill.goal-reached {
+  stroke: var(--heat-above);
+  animation: glow-pulse 1.5s ease-in-out;
+}
+
+@keyframes glow-pulse {
+  0%, 100% { filter: none; }
+  50% { filter: drop-shadow(0 0 8px var(--heat-above-glow)); }
+}
+
+.timer-text {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 2.25rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.timer-controls {
+  display: flex;
+  gap: 0.75rem;
+  justify-content: center;
+  flex-wrap: wrap;
+  margin-bottom: 1rem;
+}
+
+/* ===== Buttons ===== */
+.btn {
+  padding: 0.6rem 1.25rem;
+  font-size: 0.95rem;
+  font-weight: 500;
+  border: none;
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  transition: all var(--transition-normal);
+}
+
+.btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  transform: none !important;
+}
+
+.btn-primary {
+  background: linear-gradient(135deg, var(--accent-purple), var(--accent-pink));
+  color: white;
+}
+
+.btn-primary:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 20px rgba(124, 58, 237, 0.4);
+}
+
+.btn-secondary {
+  background: var(--glass-bg);
+  color: var(--text-primary);
+  border: 1px solid var(--glass-border);
+}
+
+.btn-secondary:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.1);
+  border-color: var(--accent-purple);
+}
+
+.btn-small {
+  padding: 0.4rem 0.8rem;
+  font-size: 0.85rem;
+}
+
+.custom-time {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  margin-bottom: 1rem;
+}
+
+.custom-time label {
+  color: var(--text-secondary);
+  font-size: 0.9rem;
+}
+
+.custom-time-hint {
+  width: 100%;
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  margin-top: 0.25rem;
+  text-align: center;
+}
+
+.custom-time input {
+  width: 4rem;
+  padding: 0.4rem 0.5rem;
+  font-size: 16px; /* Prevents iOS zoom on focus */
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-sm);
+  color: var(--text-primary);
+  text-align: center;
+}
+
+.custom-time input:focus {
+  outline: none;
+  border-color: var(--accent-purple);
+}
+
+/* Success message */
+.success-message {
+  padding: 0.75rem 1rem;
+  background: rgba(34, 197, 94, 0.15);
+  border: 1px solid rgba(34, 197, 94, 0.3);
+  border-radius: var(--radius-md);
+  color: #86efac;
+  font-size: 0.9rem;
+  opacity: 0;
+  max-height: 0;
+  overflow: hidden;
+  transition: opacity var(--transition-normal), max-height var(--transition-normal), padding var(--transition-normal), margin var(--transition-normal);
+}
+
+.success-message.visible {
+  opacity: 1;
+  max-height: 100px;
+  margin-top: 0.5rem;
+  animation: fade-in-bounce 0.5s ease;
+}
+
+@keyframes fade-in-bounce {
+  0% { opacity: 0; transform: scale(0.95); }
+  70% { transform: scale(1.02); }
+  100% { opacity: 1; transform: scale(1); }
+}
+
+/* ===== Daily Goal Celebration ===== */
+.goal-celebration-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.4s ease, visibility 0.4s ease;
+}
+
+.goal-celebration-overlay.visible {
+  opacity: 1;
+  visibility: visible;
+}
+
+.goal-celebration-overlay.visible .goal-celebration-content {
+  animation: goal-celebration-in 0.5s ease forwards;
+}
+
+.goal-celebration-overlay.fade-out .goal-celebration-content {
+  animation: goal-celebration-out 0.4s ease forwards;
+}
+
+.goal-celebration-content {
+  background: var(--glass-bg);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-lg);
+  padding: 2rem;
+  text-align: center;
+  box-shadow: 0 16px 48px rgba(0, 0, 0, 0.4), 0 0 0 1px rgba(255, 255, 255, 0.05);
+  opacity: 0;
+  transform: scale(0.8);
+}
+
+.goal-celebration-emoji {
+  display: block;
+  font-size: 3rem;
+  line-height: 1;
+  margin-bottom: 0.5rem;
+}
+
+.goal-celebration-title {
+  font-size: 1.25rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  margin: 0;
+}
+
+@keyframes goal-celebration-in {
+  0% {
+    opacity: 0;
+    transform: scale(0.85);
+  }
+  60% {
+    transform: scale(1.05);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes goal-celebration-out {
+  to {
+    opacity: 0;
+    transform: scale(0.95);
+  }
+}
+
+/* Goal ring glow when celebrating */
+.goal-ring__fill.goal-celebrate {
+  animation: goal-ring-glow 2s ease-in-out;
+}
+
+@keyframes goal-ring-glow {
+  0%, 100% {
+    filter: none;
+  }
+  50% {
+    filter: drop-shadow(0 0 12px var(--heat-above-glow)) drop-shadow(0 0 24px rgba(34, 197, 94, 0.4));
+  }
+}
+
+/* Streak badge bounce when celebrating */
+.streak-badge.celebrate-bounce {
+  animation: streak-badge-bounce 0.6s ease;
+}
+
+@keyframes streak-badge-bounce {
+  0%, 100% {
+    transform: scale(1);
+  }
+  25% {
+    transform: scale(1.3);
+  }
+  50% {
+    transform: scale(0.95);
+  }
+  75% {
+    transform: scale(1.1);
+  }
+}
+
+/* ===== Daily Goal ===== */
+.goal-card {
+  text-align: center;
+}
+
+.goal-display {
+  margin-bottom: 1rem;
+}
+
+.goal-ring-container {
+  position: relative;
+  width: 100px;
+  height: 100px;
+  margin: 0 auto 1rem;
+}
+
+.goal-ring {
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+}
+
+.goal-ring__bg {
+  fill: none;
+  stroke: var(--glass-border);
+  stroke-width: 6;
+}
+
+.goal-ring__fill {
+  fill: none;
+  stroke: var(--accent-soft);
+  stroke-width: 6;
+  stroke-linecap: round;
+  stroke-dasharray: 226.2;
+  stroke-dashoffset: 226.2;
+  transition: stroke-dashoffset var(--transition-normal), stroke var(--transition-normal);
+}
+
+.goal-ring__fill.goal-reached {
+  stroke: var(--heat-above);
+  animation: glow-pulse 1.5s ease-in-out;
+}
+
+.goal-text {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.goal-status {
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+  min-height: 1.25rem;
+}
+
+.goal-input {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+}
+
+.goal-input label {
+  color: var(--text-secondary);
+  font-size: 0.9rem;
+}
+
+.goal-input input {
+  width: 4rem;
+  padding: 0.4rem 0.5rem;
+  font-size: 16px; /* Prevents iOS zoom on focus */
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-sm);
+  color: var(--text-primary);
+  text-align: center;
+}
+
+.goal-input input:focus {
+  outline: none;
+  border-color: var(--accent-purple);
+}
+
+/* ===== Analytics ===== */
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.75rem;
+  margin-bottom: 1.5rem;
+}
+
+.stat-box {
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-md);
+  padding: 0.75rem;
+  min-width: 0;
+  text-align: center;
+  transition: all var(--transition-normal);
+}
+
+.stat-box:hover {
+  border-color: rgba(167, 139, 250, 0.3);
+}
+
+.streak-box {
+  position: relative;
+}
+
+.stat-value {
+  display: block;
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: var(--accent-soft);
+}
+
+.stat-label {
+  font-size: 0.7rem;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  word-break: break-word;
+  overflow-wrap: break-word;
+}
+
+.streak-badge {
+  position: absolute;
+  top: -8px;
+  right: -8px;
+  background: linear-gradient(135deg, var(--heat-above), #16a34a);
+  color: white;
+  font-size: 0.6rem;
+  font-weight: 600;
+  padding: 0.2rem 0.4rem;
+  border-radius: var(--radius-sm);
+  box-shadow: 0 2px 8px rgba(34, 197, 94, 0.4);
+}
+
+.streak-badge.hidden {
+  display: none;
+}
+
+.heatmap-section {
+  margin-top: 1rem;
+}
+
+.heatmap-legend {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  margin-bottom: 0.75rem;
+  line-height: 1.4;
+}
+
+.heatmap-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 0.5rem;
+}
+
+.heatmap-cell {
+  aspect-ratio: 1;
+  min-width: 0;
+  border-radius: var(--radius-sm);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.7rem;
+  font-weight: 600;
+  transition: all var(--transition-normal);
+  cursor: default;
+  position: relative;
+}
+
+.heatmap-cell:hover {
+  transform: scale(1.08);
+  z-index: 1;
+}
+
+.heatmap-cell.empty {
+  background: var(--heat-empty);
+  color: var(--text-muted);
+}
+
+.heatmap-cell.above {
+  background: linear-gradient(135deg, var(--heat-above), #16a34a);
+  box-shadow: 0 0 12px var(--heat-above-glow);
+  color: white;
+}
+
+.heatmap-cell.average {
+  background: linear-gradient(135deg, var(--heat-average), #2563eb);
+  color: white;
+}
+
+.heatmap-cell.below {
+  background: linear-gradient(135deg, var(--heat-below), #ef4444);
+  color: white;
+}
+
+.heatmap-cell .cell-day {
+  font-size: 0.6rem;
+  opacity: 0.9;
+}
+
+.heatmap-cell .cell-value {
+  font-size: 0.75rem;
+}
+
+/* Tooltip */
+.heatmap-cell[data-tooltip] {
+  position: relative;
+}
+
+.heatmap-cell[data-tooltip]::after {
+  content: attr(data-tooltip);
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  transform: translateX(-50%) translateY(-8px);
+  padding: 0.4rem 0.6rem;
+  background: var(--bg-navy);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-sm);
+  font-size: 0.75rem;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--transition-fast), transform var(--transition-fast);
+}
+
+.heatmap-cell[data-tooltip]:hover::after {
+  opacity: 1;
+  transform: translateX(-50%) translateY(-4px);
+}
+
+/* ===== Footer ===== */
+.footer {
+  margin-top: auto;
+  padding: 2rem 0 1rem;
+  text-align: center;
+  color: var(--text-muted);
+  font-size: 0.8rem;
+}
+
+/* ===== Responsive - Mobile First ===== */
+
+/* Küçük mobil (360px altı) */
+@media (max-width: 360px) {
+  .app {
+    padding: 0.75rem;
+    padding-top: max(0.75rem, env(safe-area-inset-top, 0px));
+    padding-bottom: max(0.75rem, env(safe-area-inset-bottom, 0px));
+    padding-left: max(0.75rem, env(safe-area-inset-left, 0px));
+    padding-right: max(0.75rem, env(safe-area-inset-right, 0px));
+  }
+
+  .header {
+    padding: 1rem 0 0.75rem;
+  }
+
+  .header h1 {
+    font-size: 1.5rem;
+  }
+
+  .tagline {
+    font-size: 0.8rem;
+  }
+
+  .card {
+    padding: 1rem;
+    margin-bottom: 1rem;
+  }
+
+  .card h2 {
+    font-size: 1rem;
+    margin-bottom: 0.5rem;
+  }
+
+  .timer-display {
+    width: 140px;
+    height: 140px;
+    margin: 0 auto 1rem;
+  }
+
+  .timer-text {
+    font-size: 1.75rem;
+  }
+
+  .timer-controls {
+    flex-direction: column;
+    gap: 0.5rem;
+    margin-bottom: 0.75rem;
+  }
+
+  .btn {
+    width: 100%;
+    min-width: unset;
+    padding: 0.65rem 1rem;
+    min-height: 44px;
+  }
+
+  .btn-small {
+    width: auto;
+  }
+
+  .custom-time {
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+
+  .stats-grid {
+    grid-template-columns: 1fr;
+    gap: 0.5rem;
+    margin-bottom: 1rem;
+  }
+
+  .stat-box {
+    padding: 0.6rem;
+  }
+
+  .stat-value {
+    font-size: 1.25rem;
+  }
+
+  .stat-label {
+    font-size: 0.6rem;
+  }
+
+  .heatmap-grid {
+    gap: 0.25rem;
+  }
+
+  .heatmap-cell .cell-day {
+    font-size: 0.45rem;
+  }
+
+  .heatmap-cell .cell-value {
+    font-size: 0.55rem;
+  }
+
+  .heatmap-legend {
+    font-size: 0.6rem;
+    line-height: 1.3;
+  }
+
+  .goal-ring-container {
+    width: 80px;
+    height: 80px;
+  }
+
+  .goal-text {
+    font-size: 0.75rem;
+  }
+
+  .goal-status {
+    font-size: 0.75rem;
+  }
+
+  .footer {
+    padding: 1rem 0 0.5rem;
+    font-size: 0.75rem;
+  }
+}
+
+/* Mobil (361px - 480px) */
+@media (min-width: 361px) and (max-width: 480px) {
+  .app {
+    padding: 1rem;
+    padding-top: max(1rem, env(safe-area-inset-top, 0px));
+    padding-bottom: max(1rem, env(safe-area-inset-bottom, 0px));
+    padding-left: max(1rem, env(safe-area-inset-left, 0px));
+    padding-right: max(1rem, env(safe-area-inset-right, 0px));
+  }
+
+  .header {
+    padding: 1.25rem 0 1rem;
+  }
+
+  .header h1 {
+    font-size: 1.75rem;
+  }
+
+  .tagline {
+    font-size: 0.85rem;
+  }
+
+  .card {
+    padding: 1.25rem;
+    margin-bottom: 1.25rem;
+  }
+
+  .card h2 {
+    font-size: 1.1rem;
+    margin-bottom: 0.75rem;
+  }
+
+  .timer-display {
+    width: 160px;
+    height: 160px;
+    margin: 0 auto 1.25rem;
+  }
+
+  .timer-text {
+    font-size: 2rem;
+  }
+
+  .timer-controls {
+    gap: 0.5rem;
+    margin-bottom: 0.75rem;
+  }
+
+  .btn {
+    padding: 0.65rem 1.25rem;
+    min-height: 44px;
+  }
+
+  .btn-small {
+    min-height: 40px;
+    padding: 0.5rem 1rem;
+  }
+
+  .custom-time {
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+
+  .stats-grid {
+    gap: 0.5rem;
+    margin-bottom: 1.25rem;
+  }
+
+  .stat-box {
+    padding: 0.6rem;
+  }
+
+  .stat-value {
+    font-size: 1.25rem;
+  }
+
+  .stat-label {
+    font-size: 0.6rem;
+    line-height: 1.2;
+  }
+
+  .heatmap-legend {
+    font-size: 0.65rem;
+    line-height: 1.4;
+    margin-bottom: 0.5rem;
+  }
+
+  .heatmap-grid {
+    gap: 0.35rem;
+  }
+
+  .heatmap-cell {
+    font-size: 0.6rem;
+  }
+
+  .heatmap-cell .cell-day {
+    font-size: 0.5rem;
+  }
+
+  .heatmap-cell .cell-value {
+    font-size: 0.65rem;
+  }
+
+  .heatmap-cell[data-tooltip]::after {
+    font-size: 0.7rem;
+    white-space: normal;
+    max-width: 110px;
+    text-align: center;
+  }
+
+  .goal-ring-container {
+    width: 90px;
+    height: 90px;
+  }
+
+  .goal-text {
+    font-size: 0.8rem;
+  }
+
+  .goal-status {
+    font-size: 0.8rem;
+  }
+
+  .footer {
+    padding: 1.5rem 0 0.75rem;
+  }
+}
+
+/* Tablet ve masaüstü (481px ve üzeri) */
+@media (min-width: 481px) {
+  .app {
+    max-width: 520px;
+    padding: 2rem;
+    padding-top: max(2rem, env(safe-area-inset-top, 0px));
+    padding-bottom: max(2rem, env(safe-area-inset-bottom, 0px));
+    padding-left: max(2rem, env(safe-area-inset-left, 0px));
+    padding-right: max(2rem, env(safe-area-inset-right, 0px));
+  }
+
+  .header h1 {
+    font-size: 2.25rem;
+  }
+
+  .timer-display {
+    width: 200px;
+    height: 200px;
+  }
+
+  .timer-text {
+    font-size: 2.5rem;
+  }
+
+  .progress-ring__bg,
+  .progress-ring__fill {
+    stroke-width: 5;
+  }
+
+  .stats-grid {
+    gap: 1rem;
+  }
+
+  .stat-value {
+    font-size: 1.75rem;
+  }
+}
+
+/* Dokunmatik cihazlarda hover efektlerini devre dışı bırak */
+@media (hover: none) {
+  .card:hover {
+    transform: none;
+  }
+
+  .btn-primary:hover:not(:disabled),
+  .btn-secondary:hover:not(:disabled) {
+    transform: none;
+  }
+
+  .heatmap-cell:hover {
+    transform: scale(1.05);
+  }
+}
